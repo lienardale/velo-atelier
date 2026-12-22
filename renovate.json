@@ -129,8 +129,12 @@
       "minimumReleaseAge": "7 days"
     },
     {
-      "description": "@playwright/test moves together with the container tag matched by customManagers above.",
-      "matchPackageNames": ["@playwright/test", "@axe-core/playwright"],
+      "description": "@playwright/test moves together with the container tag matched by customManagers above. Renovate's own github-actions manager reads the same tag as mcr.microsoft.com/playwright, so that name is listed too: without it the image would automerge alone.",
+      "matchPackageNames": [
+        "@playwright/test",
+        "@axe-core/playwright",
+        "mcr.microsoft.com/playwright"
+      ],
       "groupName": "playwright",
       "automerge": false,
       "minimumReleaseAge": "7 days"
