@@ -504,7 +504,8 @@ field REMOVED with such text send nothing and say so — that exit was new, and
 deleted a value that used to survive. The blur is older than the fix and was
 left as found: changing what leaving a field does is a decision about the
 form, not a repair of the change under review. **Awaiting the maintainer's
-ruling.**
+ruling.** Since 2026-12-22 it also blocks an update: from `radix-ui` 1.7 pressing
+a tab leaves the field first, so that exit would clear the value too.
 
 _To pick up_: if ruled "never a clear", make the blur do what the removal
 does — nothing sent — and show `bike.errors.invalid-value` under the field
@@ -1274,7 +1275,7 @@ run once when this was written (W5 above).
   documentation, not observed): a migration past them starts no run at all.
 - No `packageRules` entry sets a cadence for Renovate's own bump of
   `RENOVATE_VERSION` in `scripts/ci/renovate-config.sh`: expected about weekly
-  and not automerged — inferred from the config, not observed.
+  (automerged since 2026-12-22) — inferred from the config, not observed.
 - `renovate.json` still spells `customManagers[].fileMatch`, which Renovate
   has renamed `managerFilePatterns`. The validator warns
   `Config migration necessary` and exits 0; `--strict` would exit 1 on that

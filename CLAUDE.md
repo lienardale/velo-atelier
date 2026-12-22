@@ -40,6 +40,19 @@ and go red on every job that runs `npm ci` — PR #28 was the first
 npm/cli#9800 ships a fix. A Renovate PR whose diff has no `package-lock.json`
 is this again: its "Artifact update problem" comment names the npm error.
 
+**The current overrides and allowlist are in `package.json` and
+`audit-ci.json`; the paragraphs below are dated.** On 2026-12-22 one update
+removed six overrides (`@modelcontextprotocol/sdk`, `@hono/node-server`, `vite`,
+`jsdom > undici`, `qs`, `systeminformation`) and three allowlist entries, added
+`effect`, and held `radix-ui` below 1.7. The first section of
+[`audit-ci-allowlist.md`](./audit-ci-allowlist.md) has the reasons.
+
+**Renovate merges patch and minor updates itself** through their pull request
+once the required checks are green (`platformAutomerge: false`). Majors, 0.x
+minors and the packages with their own `automerge: false` rule (Next, React,
+Prisma, Auth.js, next-intl, `pg`, three, Vitest, Playwright,
+content-collections) wait for a person.
+
 **`overrides` in `package.json` is the security fix; the audit allowlist is the
 last resort.** A transitive dependency whose patched release its parent's
 declared range excludes is pinned there — `toml`, `uuid`, `tmp`, `mysql2` and
@@ -219,14 +232,14 @@ lockfile resolution and the gates.
 
 | Layer      | Choice                                               | Notes                                                                             |
 | ---------- | ---------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Framework  | Next.js **16.4.1** (App Router, Turbopack)           | `eslint-config-next` pinned to the same exact version                             |
+| Framework  | Next.js **16.5.1** (App Router, Turbopack)           | `eslint-config-next` pinned to the same exact version                             |
 | Language   | TypeScript **5.9.x**                                 | capped `<7`; the TS 7 Go port breaks `next build` and `@typescript-eslint`        |
 | Runtime    | Node **24**                                          | `.nvmrc`, `engines.node`, CI `node-version-file`                                  |
 | i18n       | next-intl **v4**                                     | `localePrefix: 'always'`, `localeDetection: false`                                |
 | Styling    | Tailwind **v4**, CSS-first                           | tokens in `styles/globals.css`; no `tailwind.config.*`, no `dark:` variants       |
 | UI         | shadcn/ui + hand-rolled `components/ui-ext/`         | no `vaul`; `MobileSheet` is hand-rolled                                           |
 | 3D         | React Three Fiber 9 + drei 10                        | **parametric geometry in code**, no glTF assets                                   |
-| Database   | PostgreSQL 16 + Prisma **7.10.0**                    | driver adapter `@prisma/adapter-pg`; client generated into `lib/generated/prisma` |
+| Database   | PostgreSQL 16 + Prisma **7.10.1**                    | driver adapter `@prisma/adapter-pg`; client generated into `lib/generated/prisma` |
 | Auth       | Auth.js **v5** (beta)                                | Credentials + Google, JWT sessions                                                |
 | Validation | zod **4**                                            | classic `zod` server/test-side, `zod/mini` in bundled code                        |
 | Tests      | Vitest **4.1**, Playwright **1.63.0**, Lighthouse CI | coverage gate 80 %                                                                |
