@@ -39,10 +39,8 @@ type Scope = "dev" | "devOptional";
 
 /** Every advisory the array accepts BY ID: the package it is on and the scope argued for it. */
 const ID_ENTRIES: Readonly<Record<string, { pkg: string; scope: Scope }>> = {
-  "GHSA-ggr8-5vv4-36mx": { pkg: "deepmerge-ts", scope: "devOptional" },
   "GHSA-jmr9-qjv8-65gv": { pkg: "extract-zip", scope: "dev" },
   "GHSA-7pqw-9j4j-h8q3": { pkg: "extract-zip", scope: "dev" },
-  "GHSA-g3hv-75wg-m249": { pkg: "minimatch", scope: "dev" },
 };
 
 const allowlist = (read("audit-ci.json") as { allowlist: string[] }).allowlist;

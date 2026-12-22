@@ -59,9 +59,52 @@ under `shadcn`). The two `qs` ids have left the array: they are fixed. The
 count of packages stays high because `minimatch` marks the whole lint chain
 above it. On `main`'s tree it found 39 packages under fourteen ids.
 
+## The update of 2026-12-22 — read this before the dated sections below
+
+One change took every package to its newest release that was at least 7 days old
+and inside the caps of `renovate.json` (`npm install --before=2026-12-15T18:00Z`,
+so nothing inside the hold could enter the lockfile). It answered the advisories
+that kept `main` red since November. The sections below are the record as
+written on their dates; where they differ from this one, this one is current.
+
+**Three entries left the array, none was added.** What stays: the two
+`extract-zip` ids, and the two `zod` paths under `chromium-bidi`.
+
+| Entry removed                           | Why                                                                             |
+| --------------------------------------- | ------------------------------------------------------------------------------- |
+| GHSA-ggr8-5vv4-36mx (`deepmerge-ts`)    | `@prisma/config@7.10.1` declares `deepmerge-ts` 8.0.2, the patched major        |
+| GHSA-g3hv-75wg-m249 (`minimatch`)       | typescript-eslint 8.76.0 and `@ts-morph/common` moved to 11.x, which is patched |
+| GHSA-mrhx-c7xc-m3w5 (`shadcn>zod` path) | `shadcn@4.24.1` uses the root `zod@4.6.7`                                       |
+
+**Six overrides left, one arrived, two moved.**
+
+| Override                    | Change          | Why                                                                                             |
+| --------------------------- | --------------- | ----------------------------------------------------------------------------------------------- |
+| `@modelcontextprotocol/sdk` | removed         | `shadcn@4.24.1` no longer depends on it                                                         |
+| `@hono/node-server`         | removed         | it came with the SDK                                                                            |
+| `vite`                      | removed         | the hold is over: 8.4.4, inside its parents' ranges (GHSA-p4f5-76q4-ffq7 ends at `<8.2.5`)      |
+| `jsdom > undici`            | removed         | the hold is over: 8.14.1, inside `jsdom`'s range                                                |
+| `qs`                        | removed         | the hold is over: 6.16.3, inside every parent's range                                           |
+| `systeminformation`         | removed         | the hold is over: 5.33.34, inside `dotenvx`'s range                                             |
+| `effect: ^3.22.6`           | new             | GHSA-7589-6fvf-x4pw (`<=3.22.0`); `@prisma/config@7.10.1` pins 3.20.0. Prisma CLI only          |
+| `mysql2: 3.27.0`            | 3.23.1 before   | GHSA-f763-mv98-7rv9 (`<=3.24.6`); `prisma@7.10.1` pins 3.24.4. Prisma CLI only, never connected |
+| `basic-ftp: ^6.2.6`         | `^6.2.1` before | GHSA-5pm8-86m8-9m6r, GHSA-r4jh-29pc-gfqr                                                        |
+
+`next` went from 16.4.1 to 16.5.1 (seven moderate ids end at `<=16.4.4`), and
+`cross-spawn`, `semver`, `ws` and `parse5` moved inside their parents' ranges.
+
+**Held back:** `radix-ui` stays on 1.6.7. From 1.7.0 (`react-tabs` 1.1.22) a tab
+takes the focus on mousedown, so a number field is left before it is removed, and
+leaving a field with unreadable text clears the stored value
+(`docs/backlog.md`). Ten cases of `PartsPanel.test.tsx` and
+`BikeWorkspace.test.tsx` fail on it and pass with `react-tabs` 1.1.21.
+`@vitejs/plugin-react` stays on 6.1.1: 6.3.1 has an optional peer that asks for
+Babel 8, and `shadcn` needs Babel 7.
+
 ## Pinned through `overrides` instead of allow-listed
 
-These thirteen are **fixed**, not tolerated. For the first five the parent's
+As of 2026-11-02 (the section above has what changed since), these thirteen are
+**fixed**, not tolerated. For the first five the parent's
 declared range excludes the patched version, so npm needs the override to reach
 it. The other eight are different shapes, each with its own note below:
 `argparse` removes a package that has no patched version at all;
@@ -78,7 +121,7 @@ a node that `npm update` would not move. Each was proved by a green
 | `toml: ^5.0.1`                      | 5.0.1       | 3.0.0 (`^4.2.0`, 4.3.0, before 2026-10-23) | GHSA-82x6-q7mm-w9cf, GHSA-v5mp-jgw5-2x6j; since 2026-10-23 also GHSA-4qx8-w7c3-pj3p, GHSA-9j65-hcg3-gc64, GHSA-9qmh-m7c6-f92p      | `@content-collections/mdx > mdx-bundler > remark-mdx-frontmatter > toml`                                                                          |
 | `uuid: ^11.1.1`                     | 11.1.1      | 9.0.1 / 8.3.2                              | GHSA-w5hq-g745-h8pq                                                                                                                | `@content-collections/mdx > mdx-bundler`, `@lhci/cli`                                                                                             |
 | `tmp: ^0.2.7`                       | 0.2.7       | 0.1.0 / 0.0.33                             | GHSA-ph9p-34f9-6g65, GHSA-52f5-9888-hmc6                                                                                           | `@lhci/cli`, `@lhci/cli > inquirer > external-editor`                                                                                             |
-| `mysql2: 3.23.1`                    | 3.23.1      | 3.15.3                                     | GHSA-3f6p-5ww8-9rcr, GHSA-rgwj-5xj2-c3m3                                                                                           | `prisma > mysql2` (optional MySQL driver; this project is PostgreSQL only)                                                                        |
+| `mysql2: 3.27.0`                    | 3.27.0      | 3.15.3                                     | GHSA-3f6p-5ww8-9rcr, GHSA-rgwj-5xj2-c3m3                                                                                           | `prisma > mysql2` (optional MySQL driver; this project is PostgreSQL only)                                                                        |
 | `basic-ftp: ^6.2.1`                 | 6.2.1       | 5.3.1                                      | GHSA-c475-qrg2-pj4r                                                                                                                | `@lhci/cli > proxy-agent > pac-proxy-agent > get-uri > basic-ftp`                                                                                 |
 | `js-yaml@^3 > argparse: ^2.0.1`     | 2.0.1       | 1.0.10                                     | GHSA-hp3w-g68c-fv3c (`sprintf-js@1.0.3`, which leaves the lockfile)                                                                | `gray-matter > js-yaml@3` (under `@content-collections/core` and `@content-collections/mdx > mdx-bundler`), `@lhci/cli > @lhci/utils > js-yaml@3` |
 | `@modelcontextprotocol/sdk: 1.32.0` | 1.32.0      | 1.31.0 (1.30.0 before 2026-10-06)          | GHSA-6qxp-vccf-f47h; since 2026-10-22 also GHSA-22jm-h49p-29qw, GHSA-46jr-4wx8-v453, GHSA-6prh-2h8m-c8cw, GHSA-rvq5-wwqv-78pq      | `shadcn > @modelcontextprotocol/sdk`                                                                                                              |
