@@ -433,6 +433,20 @@ _Why deferred_: new drawings are content work (the W2-T4 kind, `docs/illustratio
 and W4 allowed none. _To pick up_: draw them, register them in
 `lib/shop/measure-drawings.ts`.
 
+_Done in part_ (2026-11-02, with the stub guides' promotion): seven new
+drawings answer ten attributes on the buying path — cassette range and
+largest sprocket, freehub body, rotor fitting (two keys) and diameter (two
+keys), saddle width, tyre width, valve length — and three existing drawings
+now answer chainrings, a frame's rear axle and a stem's steerer clamp: 21 of
+the 82 asked attributes carry a drawing, against 8. What is left is either
+nothing to measure (`e-rated`, `sealant-kind`, `tread`, `cover`, `routing`,
+`pad-model`, `kind`), a part shared by two shapes that one drawing would get
+wrong for one of them (`pad-thickness`: rim and disc pads), a choice no
+drawing shows (a fork steerer's straight-or-tapered; a saddle's round or oval
+rails — the rail-clamp drawing is a side view), or the attributes off
+the buying path (stem length, bar width and clamp, crank length, rim width,
+shock eye-to-eye and stroke, and the rest) — still text only.
+
 #### The §4.4 actions no UI calls
 
 §4.4's catalogue lists `setChosenProductAction`, `abandonCheckupAction`,
@@ -490,7 +504,8 @@ field REMOVED with such text send nothing and say so — that exit was new, and
 deleted a value that used to survive. The blur is older than the fix and was
 left as found: changing what leaving a field does is a decision about the
 form, not a repair of the change under review. **Awaiting the maintainer's
-ruling.**
+ruling.** Since 2026-12-22 it also blocks an update: from `radix-ui` 1.7 pressing
+a tab leaves the field first, so that exit would clear the value too.
 
 _To pick up_: if ruled "never a clear", make the blur do what the removal
 does — nothing sent — and show `bike.errors.invalid-value` under the field
@@ -1260,7 +1275,7 @@ run once when this was written (W5 above).
   documentation, not observed): a migration past them starts no run at all.
 - No `packageRules` entry sets a cadence for Renovate's own bump of
   `RENOVATE_VERSION` in `scripts/ci/renovate-config.sh`: expected about weekly
-  and not automerged — inferred from the config, not observed.
+  (automerged since 2026-12-22) — inferred from the config, not observed.
 - `renovate.json` still spells `customManagers[].fileMatch`, which Renovate
   has renamed `managerFilePatterns`. The validator warns
   `Config migration necessary` and exits 0; `--strict` would exit 1 on that

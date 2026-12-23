@@ -100,5 +100,26 @@
   },
   "rags": {
     "label": "Chiffons propres"
+  },
+  "grease": {
+    "label": "Graisse de montage"
+  },
+  "sandpaper": {
+    "label": "Papier de verre fin"
+  },
+  "cone-wrenches": {
+    "label": "Clés à cônes"
+  },
+  "scissors": {
+    "label": "Ciseaux"
+  },
+  "threadlocker": {
+    "label": "Frein-filet"
+  },
+  "electrical-tape": {
+    "label": "Ruban isolant"
+  },
+  "utility-knife": {
+    "label": "Cutter"
   }
 }

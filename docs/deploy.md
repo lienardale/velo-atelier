@@ -899,9 +899,8 @@ That bump is a recurring cost nobody has seen yet. With several releases a
 day, every Monday run finds a version that has just cleared the seven-day
 hold: **expect a pin-bump pull request about once a week**, and with it this
 job's full cold install (41 s and 44 s for the whole check on the two runner
-runs there are: below). It is not automerged — the patch-automerge rule
-matches on `matchDepTypes`, and a dependency found by a regex manager carries
-none — so it waits for a human, runs the twenty required contexts, and takes
+runs there are: below). Since 2026-12-22 it is automerged like any other patch
+or minor, once the twenty required contexts are green. Until then it takes
 one of the five `prConcurrentLimit` slots while it is open. All of this is
 inferred in review from Renovate's source and the registry's release dates,
 not observed: the app has not opened one. If the cadence turns out to be
