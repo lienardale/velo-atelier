@@ -1,0 +1,33 @@
+# What the image build never reads. `tests/` STAYS, for the reason .vercelignore
+# gives: `next build` type-checks the test files next to the code.
+.git
+.github
+.husky
+.claude
+.debug
+.vercel
+docs
+/*.md
+tests/e2e/__screenshots__
+tests/perf/baselines
+
+# Secrets and local settings must never reach a layer. `next build` would also
+# read them, and compile the test hooks in from a copy of .env.example.
+.env*
+
+# Built inside the image, for its own platform.
+node_modules
+.next
+.content-collections
+lib/generated
+lib/content/generated
+*.tsbuildinfo
+
+# Local output.
+.lighthouseci
+.perf
+.vitest-reports
+coverage
+playwright-report
+test-results
+velo-images.tar.gz

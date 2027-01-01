@@ -43,6 +43,7 @@ import {
   withoutSessionSetCookies,
 } from "@/lib/auth/session-cookie";
 import { localizeUnprefixedAuthPath } from "@/lib/auth/unprefixed-paths";
+import { keepRewriteInternal } from "@/lib/i18n/internal-rewrite";
 import { routing } from "@/lib/i18n/routing";
 
 // Re-exported so the behaviour stays discoverable from the file it runs in.
@@ -97,6 +98,7 @@ export default async function proxy(
   event: NextFetchEvent,
 ): Promise<Response> {
   const response = await authProxy(request, event);
+  keepRewriteInternal(response, request.nextUrl.origin);
   // Any session Set-Cookie — a deletion included — goes through the policy: a router
   // request must not delete a cookie either (W1 security re-review).
   const touchesSession = response.headers.getSetCookie().some(isSessionSetCookie);

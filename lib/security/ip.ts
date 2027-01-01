@@ -7,7 +7,8 @@
  *   1. `x-vercel-forwarded-for` — set by Vercel's edge, stripped from any
  *      inbound request, so on Vercel it is the one value a caller cannot lie
  *      about;
- *   2. `x-real-ip` — what nginx / the Playwright web server set;
+ *   2. `x-real-ip` — what the VPS's Caddy writes from the connection, after
+ *      dropping (1); also what the Playwright web server sets;
  *   3. the FIRST entry of `x-forwarded-for` — the original client in the chain
  *      a proxy appended to. Forgeable behind a proxy that does not rewrite it,
  *      which is why it is last;

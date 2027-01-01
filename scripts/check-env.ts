@@ -1,7 +1,8 @@
 #!/usr/bin/env tsx
 /**
  * Build-time preflight: the environment contract, evaluated before anything
- * ships. `scripts/vercel-build.sh` is its one caller.
+ * ships. Two callers: `scripts/vercel-build.sh`, and the VPS `migrate` image,
+ * which runs it before `prisma migrate deploy` (`Dockerfile`).
  *
  * `instrumentation.ts` runs `getEnv()` when a server STARTS, and Next does not
  * run `register()` during a build (`NEXT_PHASE=phase-production-build`, see
@@ -24,7 +25,7 @@
  *
  * NOT part of `npm run build`, and not called by `scripts/ci/build.sh`: CI
  * builds without a production secret, which is the property `lib/env.ts`'s
- * header promises. Only the Vercel entry point has a scope to check
+ * header promises. Only those two have a real environment to check
  * (`tests/unit/deploy/migrate-on-deploy.test.ts` keeps it that way).
  *
  * Plain Node on purpose — a relative import of `lib/env.ts`, which imports
@@ -65,7 +66,7 @@ function main(): void {
     console.error(error.message);
     console.error(
       `check-env: refused for VERCEL_ENV=${scope}. Fix the variable(s) named above in THAT scope —` +
-        ` Vercel → Settings → Environment Variables — then redeploy.`,
+        ` Vercel → Settings → Environment Variables, or the app's env file on the VPS — then redeploy.`,
     );
     // Say when the list above may be the first layer of two, or the second
     // failed build reads like a new bug.

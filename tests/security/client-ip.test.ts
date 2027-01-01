@@ -22,7 +22,8 @@
  *      a different /64 does not.
  *
  * The trusted-proxy switch (honour these headers only behind a known proxy) is
- * re-scoped to post-MVP: production is Vercel, whose edge overwrites them.
+ * re-scoped to post-MVP: production is Vercel, whose edge overwrites them, and
+ * the VPS is behind Caddy, which drops the first and overwrites the second.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -60,6 +61,34 @@ describe("precedence", () => {
     expect(clientIp(headers({ "x-real-ip": "", "x-forwarded-for": "198.51.100.3" }))).toBe(
       "198.51.100.3",
     );
+  });
+});
+
+describe("behind Caddy, on the VPS", () => {
+  // Caddy drops every `x-vercel-*` header a caller sends, writes `x-real-ip` from
+  // the connection, and appends to `x-forwarded-for` only what a caller it does
+  // not trust has sent. So `x-real-ip` has to decide, whatever else arrives.
+  const throughCaddy = (connection: string, sent: Record<string, string> = {}) => {
+    const received = headers({ "x-forwarded-for": connection, ...sent });
+    received.delete("x-vercel-forwarded-for");
+    received.set("x-real-ip", connection);
+    return received;
+  };
+
+  it("keys on the connection's address", () => {
+    expect(clientIp(throughCaddy("203.0.113.9"))).toBe("203.0.113.9");
+    expect(clientIp(throughCaddy("2001:db8:1:2::7"))).toBe("2001:db8:1:2::/64");
+  });
+
+  it("gives a caller that forges the other headers no fresh bucket", () => {
+    for (const forged of ["198.51.100.1", "198.51.100.2"]) {
+      const received = throughCaddy("203.0.113.9", {
+        "x-vercel-forwarded-for": forged,
+        "x-real-ip": forged,
+        "x-forwarded-for": `${forged}, 203.0.113.9`,
+      });
+      expect(clientIp(received)).toBe("203.0.113.9");
+    }
   });
 });
 
