@@ -1,7 +1,7 @@
 ---
 title: Politique de confidentialité
 summary: Quelles données velo-atelier conserve, pourquoi, où, combien de temps, et comment les supprimer. Pas de publicité, pas de mesure d’audience, uniquement des cookies nécessaires.
-updatedAt: 2026-09-17
+updatedAt: 2027-01-01
 ---
 
 ## En bref
@@ -37,15 +37,15 @@ Le site n’utilise pas vos données pour de la publicité, du profilage ou des 
 
 ## Prestataires et lieu de stockage
 
-- **Vercel Inc.** héberge l’application ; les pages et les fonctions s’exécutent dans la région de Paris (cdg1). Comme tout hébergeur, Vercel reçoit l’adresse IP des visiteurs et conserve des journaux techniques pendant une durée limitée, selon ses propres conditions.
-- **Neon** héberge la base de données sur l’infrastructure Amazon Web Services, région de Francfort (eu-central-1).
+- **OVH SAS** loue le serveur où se trouvent le site et sa base de données. TODO-PROPRIÉTAIRE : ville et pays du centre de données choisi. L’éditeur administre lui-même ce serveur. Ses journaux techniques peuvent contenir l’adresse IP d’un visiteur ; ils ont une taille limitée, et les plus anciens sont effacés au fur et à mesure.
+- **Backblaze** conserve les sauvegardes de la base de données, chiffrées avant leur envoi. TODO-PROPRIÉTAIRE : région de stockage choisie.
 - **Google** intervient uniquement si vous choisissez « Continuer avec Google », selon sa propre politique de confidentialité.
 
-Vercel et Neon sont des sociétés établies aux États-Unis. Les données sont stockées dans l’Union européenne, mais un accès depuis l’extérieur de l’Union ne peut être exclu ; il est encadré par les engagements contractuels de ces prestataires (clauses contractuelles types de la Commission européenne).
+OVH est une société française. Backblaze est une société établie aux États-Unis, qui ne reçoit que des sauvegardes chiffrées dont elle n’a pas la clé. TODO-PROPRIÉTAIRE : cadre juridique du transfert, d’après le contrat de Backblaze.
 
 ## Durées de conservation
 
-- **Compte et vélos :** tant que le compte existe. Supprimer le compte efface immédiatement l’utilisateur et, en cascade, ses comptes Google liés, ses vélos, ses contrôles et ses listes.
+- **Compte et vélos :** tant que le compte existe. Supprimer le compte efface immédiatement l’utilisateur et, en cascade, ses comptes Google liés, ses vélos, ses contrôles et ses listes. Une copie peut rester dans les sauvegardes chiffrées pendant six mois environ.
 - **Cookie de session :** 30 jours au plus, renouvelé quand vous revenez sur le site.
 - **Compteurs de sécurité :** chaque compteur ne vaut que pour une fenêtre de 15 minutes à une heure et repart de zéro ensuite ; il ne contient ni adresse IP ni e-mail en clair, seulement une empreinte non réversible.
 - **Stockage local du navigateur :** jusqu’à ce que vous l’effaciez, ou jusqu’à son import dans un compte, qui le supprime du navigateur.

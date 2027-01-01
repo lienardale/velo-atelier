@@ -123,8 +123,9 @@ describe("content/legal", () => {
           if (page !== "confidentialite") return;
           expect(body).toContain("NEXT_LOCALE");
           expect(body).toContain("authjs.session-token");
-          expect(body).toMatch(/cdg1/);
-          expect(body).toMatch(/eu-central-1/);
+          expect(body).toContain("OVH SAS");
+          expect(body).toContain("Backblaze");
+          expect(body).not.toMatch(/Vercel|Neon/);
         });
 
         it("names the publisher contact through the lienardale GitHub repository", () => {
