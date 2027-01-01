@@ -151,9 +151,9 @@ const schema = baseSchema.superRefine((parsed, ctx) => {
   // `production` for every command but `dev` (`next/dist/bin/next`), so every
   // `next start` is "production" here: CI's boot check, Playwright's web
   // server, Lighthouse and perf all start a production server ON PURPOSE with
-  // these flags on. `VERCEL_ENV` is set by Vercel and by nothing else, which
-  // makes it the only honest signal that separates a deployment from a local
-  // production server.
+  // these flags on. `VERCEL_ENV` is set by Vercel, and by the `Dockerfile` for
+  // the VPS images, and by nothing else, which makes it the only honest signal
+  // that separates a deployment from a local production server.
   //
   // The converse is the sharp edge: with `VERCEL_ENV` ABSENT this refusal is
   // off, by design for a local server and by accident for a deployment that

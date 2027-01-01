@@ -128,7 +128,11 @@ consequences for a checkout set up from `.env.example`; the reasons are in
   `tests/security/**` (IDOR, mass assignment, CSRF and origin checks, open
   redirects, rate limits, path traversal, quotas, …).
 
-Three more workflows sit outside the twenty required checks, on purpose — beside
+`ci.yml`'s own `docker image` and `deploy (VPS)` jobs are not among the twenty
+required checks while Vercel serves the site
+([`docs/deploy.md`](./docs/deploy.md) §6).
+
+Three more workflows sit outside them, on purpose — beside
 `visual-baseline-guard` (below) and the scheduled `perf.yml` (the reasons are
 in [`CLAUDE.md`](./CLAUDE.md), under "Quality gates"):
 

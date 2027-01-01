@@ -9,6 +9,12 @@ const withNextIntl = createNextIntlPlugin("./lib/i18n/request.ts");
 
 const config: NextConfig = {
   reactStrictMode: true,
+  // `.next/standalone` is what the Docker image runs (Dockerfile). Vercel packages
+  // the functions itself and does not use it.
+  output: "standalone",
+  // `lib/shop/retailers.ts` reads content/*.yaml from disk at run time. Turbopack
+  // happens to trace the folder on its own; this makes it a rule, not a guess.
+  outputFileTracingIncludes: { "/*": ["./content/**/*"] },
   /**
    * Normalised to a literal so the build-time gate can actually be folded away.
    *

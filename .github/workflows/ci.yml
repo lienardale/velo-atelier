@@ -242,9 +242,11 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: next-build
+          # `standalone` is the Docker image's copy of the same build.
           path: |
             .next
             !.next/cache
+            !.next/standalone
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 3
@@ -476,3 +478,69 @@ jobs:
           restore-keys: |
             trivy-${{ runner.os }}-
       - run: bash scripts/ci/trivy.sh
+
+  # The two images the VPS runs, built and tried against a throwaway Postgres 18.
+  # Not a required check while Vercel serves the site; `deploy` needs it all the
+  # same. Make it required on the day the site moves (REQUIRED_CHECKS in
+  # tests/unit/ci/required-checks.test.ts, then branch protection).
+  image:
+    name: docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Written only for a run that will deploy. The images hold no secret: this
+      # repository is public, and so are its artifacts.
+      IMAGE_ARCHIVE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.VPS_DEPLOY == 'true' && 'velo-images.tar.gz' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bash scripts/ci/docker-image.sh
+      - name: Upload the tested images
+        if: ${{ env.IMAGE_ARCHIVE != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: velo-images
+          path: velo-images.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
+  # Off until the repository variable VPS_DEPLOY is `true`. It needs every other
+  # job here (the test holds the list complete), and sends the images the `image`
+  # job tested rather than building them again. CodeQL is its own workflow, so it
+  # is not waited for: it has already passed on the pull request.
+  deploy:
+    name: deploy (VPS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs:
+      - nvmrc
+      - lint
+      - typecheck
+      - content
+      - unit
+      - integration
+      - coverage
+      - build
+      - e2e
+      - lighthouse
+      - perf
+      - gitleaks
+      - audit
+      - semgrep
+      - trivy
+      - image
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.VPS_DEPLOY == 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the tested images
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: velo-images
+      - run: bash scripts/ci/deploy-vps.sh
+        env:
+          IMAGE_ARCHIVE: velo-images.tar.gz
+          VPS_HOST: ${{ vars.VPS_HOST }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}

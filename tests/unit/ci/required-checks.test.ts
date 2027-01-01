@@ -10,7 +10,7 @@
  * produce exactly it. W5-T1 reads `REQUIRED_CHECKS` to configure the branch
  * protection rule instead of retyping twenty strings.
  *
- * Three contexts are deliberately NOT required:
+ * Five contexts are deliberately NOT required:
  *   - `e2e (mobile-webkit)`  — Linux WebKit is not iOS Safari; it runs with
  *     continue-on-error and informs rather than blocks.
  *   - `visual-baseline-guard` — its own path-filtered workflow
@@ -20,6 +20,11 @@
  *     (renovate-config.yml: `renovate.json`, the validator script and the
  *     workflow file itself), and for the same reason it must never be
  *     required.
+ *   - `docker image` — the images for the VPS. Vercel serves the site until it
+ *     moves, so a red one must not hold back a merge; `deploy` needs it
+ *     whatever this list says. Move it to REQUIRED_CHECKS, and add it to branch
+ *     protection, on the day the site moves.
+ *   - `deploy (VPS)` — skipped on every pull request, by design.
  *
  * And three more that no pull request ever produces: `npm audit (scheduled)`,
  * `trivy fs scan (scheduled)` and `advisory report (scheduled)`, the jobs of
@@ -61,6 +66,8 @@ export const NON_BLOCKING_CONTEXTS = [
   "e2e (mobile-webkit)",
   "visual-baseline-guard",
   "renovate-config-validator",
+  "docker image",
+  "deploy (VPS)",
   "npm audit (scheduled)",
   "trivy fs scan (scheduled)",
   "advisory report (scheduled)",
@@ -483,6 +490,49 @@ describe("ci.yml job bodies", () => {
   it("cancels superseded runs on branches but never on main", () => {
     const raw = readFileSync(CI_WORKFLOW, "utf8");
     expect(raw).toContain("cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}");
+  });
+});
+
+/** The one job that can change a server: when it runs, and who holds its key. */
+describe("ci.yml deploy job", () => {
+  const { deploy, ...others } = loadWorkflow(CI_WORKFLOW).jobs;
+  const DEPLOYS =
+    "github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.VPS_DEPLOY == 'true'";
+
+  it("runs on a push to main with VPS_DEPLOY on, and never otherwise", () => {
+    expect(deploy.if).toBe(`\${{ ${DEPLOYS} }}`);
+  });
+
+  it("waits for every other job of the workflow", () => {
+    // A job added later and forgotten here would be a check a deploy ignores.
+    // No status function in the `if` above, so one failure skips the deploy.
+    expect([...(deploy.needs ?? [])].sort()).toEqual(Object.keys(others).sort());
+  });
+
+  it("sends the images the `image` job tested, and builds nothing itself", () => {
+    const upload = others.image.steps?.find((step) => step.uses?.includes("upload-artifact"));
+    expect(others.image.env?.IMAGE_ARCHIVE).toBe(
+      `\${{ ${DEPLOYS} && 'velo-images.tar.gz' || '' }}`,
+    );
+    expect(upload?.with).toMatchObject({ name: "velo-images", path: "velo-images.tar.gz" });
+    expect((deploy.steps ?? []).map((step) => step.run ?? step.uses?.split("@")[0])).toEqual([
+      "actions/checkout",
+      "actions/download-artifact",
+      "bash scripts/ci/deploy-vps.sh",
+    ]);
+  });
+
+  it("hands the key to the deploy step and to nothing else in the workflow", () => {
+    const step = deploy.steps?.at(-1);
+    expect(step?.env).toEqual({
+      IMAGE_ARCHIVE: "velo-images.tar.gz",
+      VPS_HOST: "${{ vars.VPS_HOST }}",
+      VPS_SSH_KEY: "${{ secrets.VPS_SSH_KEY }}",
+      VPS_KNOWN_HOSTS: "${{ secrets.VPS_KNOWN_HOSTS }}",
+    });
+    const everythingElse = { others, deploy: { ...deploy, steps: deploy.steps?.slice(0, -1) } };
+    const expressions = JSON.stringify(everythingElse).match(/\$\{\{.*?\}\}/g) ?? [];
+    expect(expressions.filter((expression) => /\bsecrets\b/.test(expression))).toEqual([]);
   });
 });
 

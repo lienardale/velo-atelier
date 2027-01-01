@@ -101,6 +101,38 @@ leaving a field with unreadable text clears the stored value
 `@vitejs/plugin-react` stays on 6.1.1: 6.3.1 has an optional peer that asks for
 Babel 8, and `shadcn` needs Babel 7.
 
+## Six advisories of December 2026, issue #52 (2027-01-01)
+
+`audit` was red on six ids and `trivy` on one of them. All six are fixed inside
+the ranges the parents already declare: the change is `package-lock.json` alone,
+with no override and no new entry in the array.
+
+| Package                           | Change            | Clears                                                                   | Published (UTC)  | Reached through                                            |
+| --------------------------------- | ----------------- | ------------------------------------------------------------------------ | ---------------- | ---------------------------------------------------------- |
+| `ws` 7.x                          | 7.5.15 → 7.5.16   | GHSA-25qv-j4h4-x525, GHSA-8862-65x6-997w (high)                          | 2026-12-18 17:28 | `lighthouse`                                               |
+| `ws` 8.x                          | 8.23.2 → 8.23.4   | the same two                                                             | 2026-12-18 17:26 | `puppeteer-core`                                           |
+| `js-yaml` 3.x                     | 3.15.2 → 3.15.3   | GHSA-2xrw-5p2q-h55j (high), which `trivy` names CVE-2026-162278          | 2026-12-06 18:03 | `gray-matter`, `@lhci/utils`                               |
+| `js-yaml` 4.x                     | 4.3.2 → 4.3.3     | the same one                                                             | 2026-12-06 17:38 | `@eslint/eslintrc`                                         |
+| `minimatch` 11.x, two copies      | 11.0.13 → 11.0.25 | GHSA-69rp-mmxg-f33g, GHSA-p9q2-3w37-w9wr, GHSA-x3pc-7mcg-p4r2 (moderate) | 2026-12-25 21:29 | `@typescript-eslint/typescript-estree`, `@ts-morph/common` |
+| `@isaacs/nonrecursive-glob-match` | 1.1.0 → 1.1.13    | GHSA-69rp-mmxg-f33g                                                      | 2026-12-25 17:58 | `minimatch` 11.0.25 asks for `^1.1.13`                     |
+| `brace-expansion` 5.x, two copies | 5.1.4 → 5.1.6     | none: `minimatch` 11.0.25 asks for `^5.1.6`                              | 2026-12-17 09:29 | `minimatch`                                                |
+
+`ws`, `js-yaml` and `minimatch` are each at the lowest release that clears their
+advisories; the other two are at the lowest `minimatch` 11.0.25 accepts. That
+release was the last to leave the 7-day hold, at 21:29Z on 2027-01-01, and was
+installed after that.
+
+Re-recorded on 2027-01-01, Node 24.16.0 / npm 11.13.0: `npm audit` finds **8**
+vulnerable packages, all high, under **three** ids, the ones the array already
+covers (two on `extract-zip`, and the `zod` paths under `chromium-bidi`). On
+`main`'s tree it found 12 (10 high, 2 moderate) under nine.
+
+**Resolved one package at a time**, with the lockfile diff read after each, and a
+`--before` date so that `npm update` could not take a release inside the hold:
+`ws` (`--before=2026-12-25`), `js-yaml` (`--before=2026-12-10`, which also leaves
+`@11ty/gray-matter`'s 5.6.0 alone), `minimatch` (`--before=2026-12-25T21:30:00Z`).
+Nine entries move, none is added or removed.
+
 ## Pinned through `overrides` instead of allow-listed
 
 As of 2026-11-02 (the section above has what changed since), these thirteen are

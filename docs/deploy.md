@@ -85,7 +85,7 @@ not contradict.
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `vercel.json`                           | `framework: nextjs`, `buildCommand: npm run vercel-build` (overrides the dashboard's Build Command), `regions: ["cdg1"]`, three security headers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `scripts/vercel-build.sh`               | refuses three things, in this order and **before the database is touched**: a `VERCEL_ENV` that is not `production`, `preview` or `development` (unset included); `NEXT_PUBLIC_TEST_HOOKS`; the whole environment contract (`scripts/check-env.ts`). Then `prisma migrate deploy` **only** when `VERCEL_ENV=production`, then `npm run build`, then `scripts/bundle-guard.ts`; `tests/unit/deploy/{migrate-on-deploy,vercel-build-guard}.test.ts` pin that wiring and execute the script                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `scripts/check-env.ts`                  | the build-time preflight: `lib/env.ts`'s `parseEnv`, unweakened, on the variables of the scope being built. A violation exits 1 naming the variable (never its value), so the **build** fails and nothing is migrated. `vercel-build.sh` is its one caller — `npm run build` and CI never run it, and still need no secret                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `scripts/check-env.ts`                  | the build-time preflight: `lib/env.ts`'s `parseEnv`, unweakened, on the variables of the scope being built. A violation exits 1 naming the variable (never its value), so the **build** fails and nothing is migrated. Its callers are `vercel-build.sh` and the VPS `migrate` image (§6) — `npm run build` and CI never run it, and still need no secret                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `instrumentation.ts`                    | the runtime lock: `register()` runs `getEnv()` once per server start, and requests that arrive meanwhile are held until it has settled. On a wrong environment, under `next start`, every page, route handler and metadata route answers 500 and the log names the variable — instead of an `undefined` deep inside Auth.js — while files under `/_next/static` and `public/` are still served (on Vercel: expected, not observed — see below). Next does not run it during a build. It does not exit either: see below. On a deployment a passing check logs `[env] contract enforced (VERCEL_ENV=…)`                                                                                                                                                                                                                                                                                                                                                  |
 | `.github/workflows/migrate-preview.yml` | the one thing that migrates the Neon **`preview`** branch (`scripts/vercel-build.sh` migrates production only): `prisma migrate deploy` on a push to `main` that touches `prisma/migrations/**` — as long as the migration is among the first 300 changed files of that push (GitHub's documentation, not observed: §4.5, "Afterwards") — and on `gh workflow run migrate-preview.yml --ref main`, also the bootstrap. One step reads the secret `NEON_PREVIEW_DIRECT_URL` and the variables `PREVIEW_MIGRATIONS_ENABLED` and `NEON_PREVIEW_ENDPOINT` (§4.5). Green and skipping only before the bootstrap; red on a half-set pair, a host that is not the named endpoint, a pooled host, any ref but `main`, or — after the fact — a run in which Prisma CREATED the database it was pointed at. Never triggered by a pull request and never a required context; a dispatch aimed at a PR's branch leaves a red, non-required check on its head commit |
 | `.github/workflows/renovate-config.yml` | a pinned `renovate-config-validator --no-global renovate.json` (`--no-global` = the REPOSITORY schema, the one the service applies) on a pull request, and on a push to `main`, that touches `renovate.json`, `scripts/ci/renovate-config.sh` or this workflow file — so Renovate's own bump of the pinned validator runs it too. Path-filtered, therefore never a required context (§4.1, §4.4)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -93,6 +93,7 @@ not contradict.
 | `package.json`                          | `engines.node: "24.x"`; `prepare` is `husky \|\| true`, so an install without `.git` never fails; `postinstall` runs `prisma generate`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `next.config.ts`                        | security headers and a static Content-Security-Policy on every route                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `GET /api/health`                       | a real `SELECT 1`: `200 {"ok":true,"db":true}`, or `503 {"ok":false,"db":false}`; never cached                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `Dockerfile`                            | the two images for the VPS (§6); Vercel ignores it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `prisma/seed.ts`                        | refuses `VERCEL_ENV=production` outright, and any non-local host unless `ALLOW_REMOTE_SEED=1` (`lib/db/guard.ts`), which is never set against Neon: **Neon is never seeded**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `.vercelignore`                         | keeps `.debug/`, `.claude/`, `docs/`, the screenshot baselines and the perf baselines out of the upload. **`tests/` itself stays**: `next build` type-checks the `*.test.ts(x)` files beside the code, which import `@/tests/_helpers` and `@/tests/_fakes` (see the first-build failure in §2)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
@@ -160,7 +161,7 @@ measured once more with `next start` and had the same shape
   defaults `NODE_ENV` to `production` for every command but `dev`, so every
   `next start` is a production server — CI's boot check, Playwright, Lighthouse
   and perf included, and all four start one on purpose with the flags on.
-  `VERCEL_ENV` is set by Vercel and by nothing else. Consequence: **a preview
+  `VERCEL_ENV` is set by Vercel, and by the VPS images (§6). Consequence: **a preview
   deployment is refused too**, which is right — a preview URL is public — and
   so is the Development scope. `AUTH_URL` and the Google pair are unchanged:
   still required when `VERCEL_ENV=production` (or `NODE_ENV=production` with no
@@ -1346,8 +1347,8 @@ can take a pending `main` run's place and then be refused by the script; that
 migration waits for the next push, or for a dispatch on `main`. Read from the
 documentation, not observed here.
 
-The job is also the only one in the repository with a `timeout-minutes` (10),
-because it is the only one whose queue is a database's migrations. Other
+The job has a `timeout-minutes` (10), because its queue is a database's
+migrations. Other
 workflows queue their `main` runs too (`ci.yml`, `codeql.yml` and
 `renovate-config.yml` all keep `cancel-in-progress` off on `main`), and a run
 that hangs there delays a CI result; one that hangs here, on a connection or
@@ -1854,3 +1855,67 @@ maintainer has not ruled on: it is neither accepted nor fixed.
 
   **Done** in the change that closed W5's documents: both lines carry
   `https://velo-atelier.vercel.app`.
+
+---
+
+## 6. Docker images for the VPS
+
+The site will leave Vercel and Neon for a VPS. Until that day Vercel serves it
+and these images are only built and tried. The server itself (Caddy, Postgres 18,
+backups, the deploy script at the other end) is another repository, `vps-infra`.
+
+| Image                | Dockerfile target | What it does                                                                                              |
+| -------------------- | ----------------- | --------------------------------------------------------------------------------------------------------- |
+| `velo:<sha>`         | `runner`          | the site on port 3000, as `node` (uid 1000); its health check is `/api/health`, database included         |
+| `velo-migrate:<sha>` | `migrate`         | `scripts/check-env.ts`, then `prisma migrate deploy`, then exits. A refusal leaves the database as it was |
+
+Try them, on a machine with Docker (add `IMAGE_PLATFORM=linux/arm64` on an Apple
+Silicon Mac, or the build is emulated and slow):
+
+```bash
+bash scripts/ci/docker-image.sh
+```
+
+### 6.1 Environment of the images
+
+Both images get the same file, whole: `migrate` checks all of it before it
+touches the database.
+
+| Variable                                   | Notes                                                                                          |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `POSTGRES_URL`, `POSTGRES_URL_NON_POOLING` | the same value there: no pooler. The role must OWN the database (a migration creates `citext`) |
+| `AUTH_SECRET`                              | 32 characters or more. Vercel's value keeps everyone signed in; a new one signs them out       |
+| `AUTH_URL`                                 | the address visitors use, `https://` included                                                  |
+| `AUTH_TRUST_HOST`                          | `true`, as on Vercel                                                                           |
+| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`     | the redirect URI of the new address has to be added in Google's console first (§3)             |
+| `BCRYPT_COST`                              | optional                                                                                       |
+
+Fixed in the images: `NODE_ENV`, `VERCEL_ENV=production`, `HOSTNAME`, `PORT`, and
+`NEXT_PUBLIC_SITE_URL`, which the build writes into every page (another address
+is another build: `--build-arg NEXT_PUBLIC_SITE_URL=…`). Never set
+`ENABLE_TEST_PAGES`, `NEXT_PUBLIC_TEST_HOOKS` or `NEXT_PUBLIC_DEMO_LOGIN`: both
+images refuse them. Never set `ALLOW_REMOTE_SEED`.
+
+### 6.2 Deploying
+
+`deploy (VPS)` in `ci.yml` runs on a push to `main`, once every other job of the
+workflow is green, and only while `VPS_DEPLOY` is `true`. It sends the two
+images the `docker image` job tested; the server migrates, restarts the site,
+waits for its health check, and goes back to the previous image on failure.
+
+| Name              | Kind     | Value                                                                          |
+| ----------------- | -------- | ------------------------------------------------------------------------------ |
+| `VPS_DEPLOY`      | variable | `true` to deploy; anything else, or nothing, and the job is skipped            |
+| `VPS_HOST`        | variable | the server's name or address                                                   |
+| `VPS_SSH_KEY`     | secret   | the private key that can run this app's deploy script, and nothing else        |
+| `VPS_KNOWN_HOSTS` | secret   | the server's host key line, read on the server. Any other key stops the deploy |
+
+### 6.3 On the day the site moves
+
+- Make `docker image` a required check: `REQUIRED_CHECKS` in
+  `tests/unit/ci/required-checks.test.ts`, then §4.1. Until then a red one does
+  not hold back a merge, only the deploy.
+- Merge the pull request that names OVH in `content/legal/`.
+- **Postgres goes from 16 to 18.** The migrations and the integration tests pass
+  on both; the images were tried on 18 only. Move the data with a dump and a
+  restore, never by copying files.

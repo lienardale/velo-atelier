@@ -69,9 +69,7 @@ describe("GET /api/session-expired", () => {
     );
 
     expect(response.status).toBe(303);
-    expect(response.headers.get("location")).toBe(
-      "http://localhost:3100/fr/connexion?callbackUrl=%2Ffr%2Fcompte",
-    );
+    expect(response.headers.get("location")).toBe("/fr/connexion?callbackUrl=%2Ffr%2Fcompte");
     const cleared = response.headers.getSetCookie();
     expect(cleared.map((cookie) => cookie.split("=")[0]).sort()).toEqual([
       "__Secure-authjs.session-token",
@@ -108,15 +106,14 @@ describe("GET /api/session-expired", () => {
 
   it("never redirects off-site: the callback goes through safeCallbackUrl", async () => {
     const response = await GET(request("?locale=en&callbackUrl=%2F%2Fevil.example%2Fphish"));
-    expect(new URL(response.headers.get("location") ?? "").origin).toBe("http://localhost:3100");
-    expect(response.headers.get("location")).toBe(
-      "http://localhost:3100/en/sign-in?callbackUrl=%2Fen%2Fmy-bikes",
-    );
+    // A path and never a URL: behind the VPS's proxy the request's own origin is
+    // the address Next listens on, which no visitor can reach.
+    expect(response.headers.get("location")).toBe("/en/sign-in?callbackUrl=%2Fen%2Fmy-bikes");
   });
 
   it("falls back to the default locale for an unknown one, and omits an absent callback", async () => {
     const response = await GET(request("?locale=de"));
-    expect(response.headers.get("location")).toBe("http://localhost:3100/fr/connexion");
+    expect(response.headers.get("location")).toBe("/fr/connexion");
   });
 });
 

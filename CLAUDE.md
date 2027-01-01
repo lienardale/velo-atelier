@@ -244,6 +244,7 @@ lockfile resolution and the gates.
 | Validation | zod **4**                                            | classic `zod` server/test-side, `zod/mini` in bundled code                        |
 | Tests      | Vitest **4.1**, Playwright **1.63.0**, Lighthouse CI | coverage gate 80 %                                                                |
 | Hosting    | Vercel (`cdg1`) + Neon Postgres                      | `vercel-build.sh` migrates production; `migrate-preview.yml` the `preview` branch |
+| Next host  | Docker images for an OVH VPS (`Dockerfile`)          | built and tried by CI on every run, deployed only while `VPS_DEPLOY` is `true`    |
 
 ---
 
@@ -305,7 +306,8 @@ content/             MDX guides + YAML data (CC BY-SA 4.0)
 messages/{fr,en}/    one JSON file per namespace
 prisma/              schema, migrations, seed
 tests/               unit, ui, bike3d, integration, security, e2e, perf
-scripts/             ci/, db/, perf/, content tooling; vercel-build.sh + check-env.ts are the Vercel build
+scripts/             ci/, db/, perf/, docker/, content tooling; vercel-build.sh + check-env.ts are the Vercel build
+Dockerfile           the two VPS images: `runner` (the site) and `migrate` (contract, then migrate deploy)
 docs/                contributor and operator docs — every one is linked from README.md
 .debug/              NNN-*.md investigation notes, indexed in .debug/README.md
 ```
@@ -593,8 +595,9 @@ docs/                contributor and operator docs — every one is linked from 
   deployment that succeeded, so the previous one should keep serving — that
   half is documented, NOT observed: the preflight has run on Vercel since
   (2026-10-06, a preview build and a production build, both satisfied), and
-  no build has been refused there. `check-env` has ONE caller. It is not in
-  `npm run build` and not in
+  no build has been refused there. `check-env` has TWO callers: this script,
+  and the `migrate` image's command (below, "Two hosts, one repository"). It
+  is not in `npm run build` and not in
   `scripts/ci/build.sh`, because CI builds without a production secret
   (`migrate-on-deploy.test.ts` keeps it out); `vercel-build-guard.test.ts`
   executes the script and the preflight for real — its `npx` stub passes that
@@ -670,14 +673,15 @@ docs/                contributor and operator docs — every one is linked from 
   `next` CLI defaults `NODE_ENV` to `production` for every command but `dev`,
   so the CI boot check, Playwright's web server, Lighthouse and perf all start
   a production server ON PURPOSE with `ENABLE_TEST_PAGES=1`. `VERCEL_ENV` is
-  set by Vercel and by nothing else. The flags are refused on every value it
-  can hold — a PREVIEW URL is public, and `development` is pinned too — and in
-  every spelling `flag` reads as on (`1 | true | yes`, any case). The converse
+  set by Vercel, and to `production` by the `Dockerfile`, and by nothing else.
+  The flags are refused on every value it can hold — a PREVIEW URL is public,
+  and `development` is pinned too — and in every spelling `flag` reads as on (`1 | true | yes`, any case). The converse
   is the sharp edge: with `VERCEL_ENV` ABSENT the refusal is off, by design
   for a local production server and by accident for a deployment that has
   lost the variable. Nothing in `lib/env.ts` can tell those two apart, which
-  is what step 1 of `vercel-build.sh` is for; a production server that is not
-  on Vercel accepts the three flags, and that is the rule, not an oversight.
+  is what step 1 of `vercel-build.sh` is for; a production server that is
+  neither on Vercel nor one of our images accepts the three flags, and that is
+  the rule, not an oversight.
   `VERCEL_ENV` itself is an enum that fails CLOSED: `staging` is an
   `EnvValidationError` (pinned in `tests/unit/db/env.test.ts`), never "not
   production". Do not widen it — an unknown value read as non-production
@@ -726,6 +730,34 @@ docs/                contributor and operator docs — every one is linked from 
   `playwright.config.ts` and need nothing.
   `tests/boot/env-contract.test.ts` spawns the real server for four cases; see
   the `boot` project under "Quality gates".
+- **Two hosts, one repository.** Vercel + Neon serves the site; the `Dockerfile`
+  prepares its move to a VPS, on no fixed date, and **every change has to work on
+  both** until then. What the move relies on:
+  - `next.config.ts` has `output: "standalone"` and traces `content/` into it.
+    Vercel ignores the first; `next start` prints a warning about it and works,
+    so CI, Playwright and Lighthouse still use `npm run start`.
+  - **`GET /api/health` queries the database, so no uptime monitor while Neon
+    serves it**: polled, it would keep Neon awake around the clock and burn its
+    compute quota. On the VPS the container's health check polls it every 30 s,
+    against a Postgres on the same machine.
+  - The `migrate` image runs `scripts/check-env.ts` before the migration, in
+    `vercel-build.sh`'s order. It is therefore given the site's WHOLE
+    environment, not only the database URLs. `bundle-guard.ts` runs in the
+    image build, where `VERCEL_ENV=production` is set as it is at run time.
+  - **There, `request.nextUrl.origin` is the address Next listens on**
+    (`https://0.0.0.0:3000`), not the site's: never build a visitor's URL from it
+    in a route handler, answer with a path. `proxy.ts` puts next-intl's rewrites
+    back on it (`keepRewriteInternal`), or Next proxies them to the public
+    address. CI's servers cannot show either, the image's smoke test can
+    (`.debug/021`).
+  - `clientIp()` reads `x-real-ip` there, because Caddy strips what a visitor
+    sends as `x-vercel-*` and writes `X-Real-IP` itself
+    (`tests/security/client-ip.test.ts`).
+  - `scripts/ci/docker-image.sh` builds both images and tries them against a
+    throwaway Postgres 18 (`docker image` in `ci.yml`). `deploy (VPS)` sends
+    THOSE images with `scripts/ci/deploy-vps.sh`: a push to `main`, every other
+    job green, and the repository variable `VPS_DEPLOY` at `true`.
+    `docs/deploy.md` §6 has the variables and the day of the move.
 - **The `/velo/[id]` route** — no `generateStaticParams` and no `loading.tsx`
   under `app/[locale]/velo/[id]/`, and both absences are load-bearing (see
   `.debug/006`). Enumerating `demo` makes every UUID render in Next's on-demand
@@ -1768,7 +1800,8 @@ previousParts)` is the only way a `Bike` row's `answers`/`spec`/`parts` are
 
 Every gate but CodeQL is a `scripts/ci/*.sh` script that runs the same way
 locally. `npm run ci:local` chains them all except the browser tiers (e2e, perf,
-Lighthouse), which need a production build and run on their own, and the four
+Lighthouse), which need a production build and run on their own, the two VPS
+scripts (`docker-image.sh`, `deploy-vps.sh`), and the four
 workflows that sit outside the PR gate set: `visual-baseline-guard`,
 `renovate-config-validator`, `migrate-preview` (not a gate at all — it
 deploys) and `advisories` (the PR set's `audit` and `trivy` again, on `main`
@@ -2036,8 +2069,8 @@ scripts called with `bash` ran (`.debug/017`;
   replaces the pending one. Harmless between pushes to `main`, since
   `migrate deploy` applies everything not yet applied; a mistaken `--ref`
   dispatch can displace a pending `main` run (read from the documentation,
-  not observed). It is also the only job in the repository with a
-  `timeout-minutes`, because it is the only one whose queue is a database's
+  not observed). Until the two VPS jobs it was the only job in the repository
+  with a `timeout-minutes`, because its queue is a database's
   migrations: other workflows queue their `main` runs too, and a hung run
   there delays a CI result, where one hung here on a connection or a DDL
   statement would block the preview SCHEMA for GitHub's six-hour default

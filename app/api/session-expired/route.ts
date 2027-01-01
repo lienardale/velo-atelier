@@ -51,7 +51,9 @@ export async function GET(request: NextRequest): Promise<Response> {
       ? loginUrl(locale)
       : loginUrl(locale, { callbackUrl: safeCallbackUrl(rawCallback, locale) });
 
-  const response = NextResponse.redirect(new URL(target, request.nextUrl.origin), 303);
+  // A path, not a URL: behind a proxy of our own, `request.nextUrl.origin` is the
+  // address Next listens on (`https://0.0.0.0:3000`), not the visitor's.
+  const response = new NextResponse(null, { status: 303, headers: { Location: target } });
 
   const session = await auth();
   if (!session?.user) {
